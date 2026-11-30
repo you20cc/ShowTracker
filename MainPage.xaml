@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ShowTracker.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ShowTracker"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid Padding="24,20,24,12" RowSpacing="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题 + 添加按钮 -->
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Spacing="2">
+                <TextBlock Text="追剧记录" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock x:Name="SummaryText"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <Button Grid.Column="1" VerticalAlignment="Center"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Click="Add_Click">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE710;" FontSize="14" />
+                    <TextBlock Text="添加剧集" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- 搜索 + 排序 -->
+        <Grid Grid.Row="1" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBox x:Name="SearchBox"
+                     PlaceholderText="搜索剧名或备注…"
+                     TextChanged="Search_TextChanged" />
+
+            <ComboBox x:Name="SortBox" Grid.Column="1"
+                      Width="210"
+                      SelectedIndex="0"
+                      VerticalAlignment="Center"
+                      SelectionChanged="Sort_SelectionChanged">
+                <ComboBoxItem Content="按更新时间（近 → 远）" />
+                <ComboBoxItem Content="按更新时间（远 → 近）" />
+                <ComboBoxItem Content="按已看集数（多 → 少）" />
+                <ComboBoxItem Content="按剧名（A → Z）" />
+            </ComboBox>
+        </Grid>
+
+        <!-- 列表 -->
+        <Grid Grid.Row="2">
+            <ListView x:Name="ShowList" SelectionMode="None">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Margin" Value="0,0,0,8" />
+                        <Setter Property="MinHeight" Value="0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="local:ShowRow">
+                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="16,12">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- 剧名 / 备注 -->
+                                <StackPanel Spacing="3" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Title}"
+                                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Bind Subtitle}"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+
+                                <!-- 进度 -->
+                                <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                                    <ProgressBar Value="{x:Bind Percent}" Maximum="100"
+                                                 Visibility="{x:Bind ProgressBarVisibility}" />
+                                    <TextBlock Text="{x:Bind ProgressText}"
+                                               Style="{StaticResource BodyTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+
+                                <!-- 更新提示 + 操作 -->
+                                <StackPanel Grid.Column="2" Orientation="Horizontal"
+                                            Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind UpdateText}"
+                                               Style="{StaticResource BodyTextBlockStyle}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,8,0" />
+                                    <Button Content="打开" Click="Open_Click"
+                                            ToolTipService.ToolTip="用浏览器打开资源链接" />
+                                    <Button Content="+1 集" Click="Plus_Click"
+                                            ToolTipService.ToolTip="已看集数 +1" />
+                                    <Button Click="Edit_Click"
+                                            ToolTipService.ToolTip="编辑">
+                                        <FontIcon Glyph="&#xE70F;" FontSize="14" />
+                                    </Button>
+                                    <Button Click="Delete_Click"
+                                            ToolTipService.ToolTip="删除">
+                                        <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <!-- 空状态 -->
+            <StackPanel x:Name="EmptyPanel"
+                        Visibility="Collapsed"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="6">
+                <TextBlock Text="还没有记录"
+                           Style="{StaticResource SubtitleTextBlockStyle}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="点右上角「添加剧集」开始记录"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>
