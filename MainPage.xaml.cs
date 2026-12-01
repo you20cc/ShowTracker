@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 
 namespace ShowTracker;
@@ -88,13 +90,8 @@ public sealed partial class MainPage : Page
         RefreshList();
     }
 
-    private async void Edit_Click(object sender, RoutedEventArgs e)
+    private async Task EditRowAsync(ShowRow row)
     {
-        if (GetRow(sender) is not { } row)
-        {
-            return;
-        }
-
         var edited = await ShowEditDialogAsync(row.Item);
         if (edited == null)
         {
@@ -127,13 +124,8 @@ public sealed partial class MainPage : Page
         RefreshList();
     }
 
-    private async void Delete_Click(object sender, RoutedEventArgs e)
+    private async Task DeleteRowAsync(ShowRow row)
     {
-        if (GetRow(sender) is not { } row)
-        {
-            return;
-        }
-
         var dialog = new ContentDialog
         {
             Title = "删除剧集",
@@ -152,16 +144,49 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private async void Open_Click(object sender, RoutedEventArgs e)
+    /// <summary>右键剧集卡片弹出编辑/删除菜单。</summary>
+    private void Row_RightTapped(object sender, RightTappedRoutedEventArgs e)
     {
-        if (GetRow(sender) is not { } row)
+        if ((sender as FrameworkElement)?.DataContext is not ShowRow row)
         {
             return;
         }
 
+        var flyout = new MenuFlyout();
+
+        var editItem = new MenuFlyoutItem
+        {
+            Text = "编辑",
+            Icon = new FontIcon { Glyph = "\uE70F" },
+        };
+        editItem.Click += async (_, _) => await EditRowAsync(row);
+
+        var deleteItem = new MenuFlyoutItem
+        {
+            Text = "删除",
+            Icon = new FontIcon { Glyph = "\uE74D" },
+        };
+        deleteItem.Click += async (_, _) => await DeleteRowAsync(row);
+
+        flyout.Items.Add(editItem);
+        flyout.Items.Add(deleteItem);
+
+        flyout.ShowAt((FrameworkElement)sender, e.GetPosition((UIElement)sender));
+    }
+
+    private void Link_Tapped(object sender, TappedRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is ShowRow row)
+        {
+            OpenLink(row);
+        }
+    }
+
+    private async void OpenLink(ShowRow row)
+    {
         if (string.IsNullOrWhiteSpace(row.Item.Link))
         {
-            await ShowMessageAsync("还没有资源链接", "点「编辑」给这部剧填一个链接吧。");
+            await ShowMessageAsync("还没有资源链接", "右键这部剧选「编辑」，填一个链接吧。");
             return;
         }
 
@@ -173,6 +198,15 @@ public sealed partial class MainPage : Page
         {
             await ShowMessageAsync("打不开链接", ex.Message);
         }
+    }
+
+    private static void AddAnimation(Storyboard storyboard, DependencyObject target,
+        string property, double to, Duration duration, EasingFunctionBase ease)
+    {
+        var animation = new DoubleAnimation { To = to, Duration = duration, EasingFunction = ease };
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, property);
+        storyboard.Children.Add(animation);
     }
 
     private Task ShowMessageAsync(string title, string content) =>
@@ -307,31 +341,142 @@ public sealed partial class MainPage : Page
         panel.Children.Add(noteBox);
         panel.Children.Add(errorText);
 
-        var dialog = new ContentDialog
+        var contentRoot = new ScrollViewer
         {
-            Title = existing == null ? "添加剧集" : "编辑剧集",
-            PrimaryButtonText = "保存",
-            CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = XamlRoot,
-            Content = new ScrollViewer
+            Content = panel,
+            MaxHeight = 540,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        };
+
+        // 自定义遮罩 + 卡片弹窗，遮罩与卡片一起做动画，避免遮罩瞬间变暗
+        var dim = new Microsoft.UI.Xaml.Shapes.Rectangle
+        {
+            Fill = new SolidColorBrush(Microsoft.UI.Colors.Black),
+            Opacity = 0,
+        };
+
+        var titleText = new TextBlock
+        {
+            Text = existing == null ? "添加剧集" : "编辑剧集",
+            FontSize = 20,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+        };
+
+        var saveButton = new Button
+        {
+            Content = "保存",
+            Style = (Style)Application.Current.Resources["AccentButtonStyle"],
+        };
+
+        var cancelButton = new Button { Content = "取消" };
+
+        var buttonRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        buttonRow.Children.Add(cancelButton);
+        buttonRow.Children.Add(saveButton);
+
+        var card = new Border
+        {
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x32, 0x32, 0x32)),
+            BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x4A, 0x4A, 0x4A)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(24, 20, 24, 20),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new StackPanel
             {
-                Content = panel,
-                MaxHeight = 540,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Spacing = 14,
+                Children =
+                {
+                    titleText,
+                    contentRoot,
+                    buttonRow,
+                },
             },
         };
 
-        dialog.PrimaryButtonClick += (_, args) =>
+        var overlay = new Grid();
+        overlay.Children.Add(dim);
+        overlay.Children.Add(card);
+
+        var root = (Grid)Content;
+        Grid.SetRowSpan(overlay, 3);
+        overlay.Margin = new Thickness(-24, -20, -24, -12);
+        root.Children.Add(overlay);
+
+        // 在显示前就把初始状态设为透明+缩小，避免弹出瞬间先闪一帧完整界面
+        var cardTransform = new CompositeTransform
+        {
+            ScaleX = 0.92,
+            ScaleY = 0.92,
+            TranslateY = 28,
+        };
+        card.RenderTransform = cardTransform;
+        card.RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5);
+        card.Opacity = 0;
+
+        // 遮罩与卡片同时播放动画，避免遮罩瞬间变暗
+        var duration = new Duration(TimeSpan.FromMilliseconds(260));
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var showStoryboard = new Storyboard();
+        AddAnimation(showStoryboard, dim, "Opacity", 0.45, duration, ease);
+        AddAnimation(showStoryboard, card, "Opacity", 1, duration, ease);
+        AddAnimation(showStoryboard, cardTransform, "ScaleX", 1, duration, ease);
+        AddAnimation(showStoryboard, cardTransform, "ScaleY", 1, duration, ease);
+        AddAnimation(showStoryboard, cardTransform, "TranslateY", 0, duration, ease);
+        showStoryboard.Begin();
+
+        titleBox.Focus(FocusState.Programmatic);
+
+        var result = new TaskCompletionSource<bool>();
+        var isClosing = false;
+
+        async void CloseAsync(bool saved)
+        {
+            if (isClosing)
+            {
+                return;
+            }
+
+            isClosing = true;
+            var hideDuration = new Duration(TimeSpan.FromMilliseconds(150));
+            var hideStoryboard = new Storyboard();
+            AddAnimation(hideStoryboard, overlay, "Opacity", 0,
+                hideDuration, new CubicEase { EasingMode = EasingMode.EaseIn });
+            hideStoryboard.Begin();
+
+            await Task.Delay(150);
+            root.Children.Remove(overlay);
+            result.TrySetResult(saved);
+        }
+
+        cancelButton.Click += (_, _) => CloseAsync(false);
+
+        saveButton.Click += (_, _) =>
         {
             if (string.IsNullOrWhiteSpace(titleBox.Text))
             {
                 errorText.Visibility = Visibility.Visible;
-                args.Cancel = true;
+                return;
+            }
+
+            CloseAsync(true);
+        };
+
+        overlay.KeyDown += (_, e) =>
+        {
+            if (e.Key == Windows.System.VirtualKey.Escape)
+            {
+                CloseAsync(false);
             }
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (!await result.Task)
         {
             return null;
         }

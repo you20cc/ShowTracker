@@ -15,6 +15,42 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         RootFrame.Navigate(typeof(MainPage));
         ApplyFixedSizeAndCenter();
+        ApplyTitleBarColors();
+        ApplyWindowIcon();
+    }
+
+    private void ApplyWindowIcon()
+    {
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "assets", "app.ico");
+        if (File.Exists(iconPath))
+        {
+            AppWindow.SetIcon(iconPath);
+        }
+    }
+
+    private void ApplyTitleBarColors()
+    {
+        if (!AppWindowTitleBar.IsCustomizationSupported())
+        {
+            return;
+        }
+
+        // 标题栏与页面背景保持同一种灰色
+        var barColor = Windows.UI.Color.FromArgb(255, 0x2B, 0x2B, 0x2B);
+        var titleBar = AppWindow.TitleBar;
+
+        titleBar.BackgroundColor = barColor;
+        titleBar.ForegroundColor = Microsoft.UI.Colors.White;
+        titleBar.InactiveBackgroundColor = barColor;
+        titleBar.InactiveForegroundColor = Microsoft.UI.Colors.Gray;
+
+        titleBar.ButtonBackgroundColor = barColor;
+        titleBar.ButtonForegroundColor = Microsoft.UI.Colors.White;
+        titleBar.ButtonInactiveBackgroundColor = barColor;
+        titleBar.ButtonInactiveForegroundColor = Microsoft.UI.Colors.Gray;
+        titleBar.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(255, 0x3F, 0x3F, 0x3F);
+        titleBar.ButtonHoverForegroundColor = Microsoft.UI.Colors.White;
+        titleBar.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(255, 0x50, 0x50, 0x50);
     }
 
     private void ApplyFixedSizeAndCenter()

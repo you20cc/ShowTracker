@@ -6,7 +6,8 @@
     xmlns:local="using:ShowTracker"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    Background="#2B2B2B">
 
     <Grid Padding="24,20,24,12" RowSpacing="14">
         <Grid.RowDefinitions>
@@ -77,58 +78,63 @@
 
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="local:ShowRow">
-                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        <Border Background="#363636"
+                                BorderBrush="#4A4A4A"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="16,12">
+                                Padding="16,12"
+                                RightTapped="Row_RightTapped">
                             <Grid ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="210" />
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="190" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <!-- 剧名 / 备注 -->
-                                <StackPanel Spacing="3" VerticalAlignment="Center">
+                                <!-- 剧名 + 备注 -->
+                                <StackPanel Spacing="4" VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind Title}"
-                                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                                               FontSize="20"
+                                               FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{x:Bind Subtitle}"
+                                    <TextBlock Text="{x:Bind NoteText}"
+                                               Visibility="{x:Bind NoteVisibility}"
                                                Style="{StaticResource CaptionTextBlockStyle}"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
 
-                                <!-- 进度 -->
-                                <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                                <!-- 资源链接（居左，可点击打开） -->
+                                <TextBlock Grid.Column="1"
+                                           Text="{x:Bind LinkText}"
+                                           Visibility="{x:Bind LinkVisibility}"
+                                           FontSize="14"
+                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           Tapped="Link_Tapped"
+                                           ToolTipService.ToolTip="点击打开资源链接" />
+
+                                <!-- 已看集数 -->
+                                <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
                                     <ProgressBar Value="{x:Bind Percent}" Maximum="100"
                                                  Visibility="{x:Bind ProgressBarVisibility}" />
                                     <TextBlock Text="{x:Bind ProgressText}"
-                                               Style="{StaticResource BodyTextBlockStyle}"
+                                               FontSize="16"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
 
-                                <!-- 更新提示 + 操作 -->
-                                <StackPanel Grid.Column="2" Orientation="Horizontal"
-                                            Spacing="6" VerticalAlignment="Center">
-                                    <TextBlock Text="{x:Bind UpdateText}"
-                                               Style="{StaticResource BodyTextBlockStyle}"
-                                               VerticalAlignment="Center"
-                                               Margin="0,0,8,0" />
-                                    <Button Content="打开" Click="Open_Click"
-                                            ToolTipService.ToolTip="用浏览器打开资源链接" />
-                                    <Button Content="+1 集" Click="Plus_Click"
-                                            ToolTipService.ToolTip="已看集数 +1" />
-                                    <Button Click="Edit_Click"
-                                            ToolTipService.ToolTip="编辑">
-                                        <FontIcon Glyph="&#xE70F;" FontSize="14" />
-                                    </Button>
-                                    <Button Click="Delete_Click"
-                                            ToolTipService.ToolTip="删除">
-                                        <FontIcon Glyph="&#xE74D;" FontSize="14" />
-                                    </Button>
-                                </StackPanel>
+                                <!-- 多久更新 -->
+                                <TextBlock Grid.Column="3"
+                                           Text="{x:Bind UpdateText}"
+                                           FontSize="16"
+                                           VerticalAlignment="Center" />
+
+                                <Button Grid.Column="4" Content="+1 集" Click="Plus_Click"
+                                        VerticalAlignment="Center"
+                                        ToolTipService.ToolTip="已看集数 +1" />
                             </Grid>
                         </Border>
                     </DataTemplate>

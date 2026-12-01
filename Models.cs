@@ -38,7 +38,10 @@ public class ShowRow
 {
     public ShowItem Item { get; }
     public string Title { get; }
-    public string Subtitle { get; }
+    public string NoteText { get; }
+    public Visibility NoteVisibility { get; }
+    public string LinkText { get; }
+    public Visibility LinkVisibility { get; }
     public double Percent { get; }
     public string ProgressText { get; }
     public string UpdateText { get; }
@@ -62,25 +65,16 @@ public class ShowRow
         ProgressText = item.Total > 0 ? $"{item.Watched} / {item.Total} 集" : $"已看 {item.Watched} 集";
         ProgressBarVisibility = item.Total > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(item.Note))
-        {
-            parts.Add(item.Note.Trim());
-        }
+        NoteText = item.Note.Trim();
+        NoteVisibility = NoteText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        if (string.IsNullOrWhiteSpace(item.Link))
-        {
-            parts.Add("未填资源链接");
-        }
-        else if (parts.Count == 0)
-        {
-            // 有链接但没备注时显示域名，避免出现一条像白线的占位符
-            parts.Add(Uri.TryCreate(item.Link, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.Host)
+        var hasLink = !string.IsNullOrWhiteSpace(item.Link);
+        LinkVisibility = hasLink ? Visibility.Visible : Visibility.Collapsed;
+        LinkText = !hasLink
+            ? ""
+            : Uri.TryCreate(item.Link, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.Host)
                 ? uri.Host
-                : "已填资源链接");
-        }
-
-        Subtitle = parts.Count > 0 ? string.Join(" · ", parts) : "未填资源链接";
+                : "资源链接";
 
         UpdateText = BuildUpdateText(item, next);
     }
