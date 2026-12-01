@@ -39,10 +39,13 @@ public sealed partial class MainPage : Page
             1 => rows.OrderByDescending(r => r.DaysUntil ?? int.MinValue)
                      .ThenBy(r => r.Title, StringComparer.CurrentCulture)
                      .ToList(),
-            2 => rows.OrderByDescending(r => r.Item.Watched)
+            2 => rows.OrderBy(r => r.WeekdayOrder)
                      .ThenBy(r => r.Title, StringComparer.CurrentCulture)
                      .ToList(),
-            3 => rows.OrderBy(r => r.Title, StringComparer.CurrentCulture).ToList(),
+            3 => rows.OrderByDescending(r => r.Item.Watched)
+                     .ThenBy(r => r.Title, StringComparer.CurrentCulture)
+                     .ToList(),
+            4 => rows.OrderBy(r => r.Title, StringComparer.CurrentCulture).ToList(),
             // 近 → 远：没有更新时间的排最后
             _ => rows.OrderBy(r => r.DaysUntil ?? int.MaxValue)
                      .ThenBy(r => r.Title, StringComparer.CurrentCulture)

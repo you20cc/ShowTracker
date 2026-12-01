@@ -57,6 +57,7 @@
                       SelectionChanged="Sort_SelectionChanged">
                 <ComboBoxItem Content="按更新时间（近 → 远）" />
                 <ComboBoxItem Content="按更新时间（远 → 近）" />
+                <ComboBoxItem Content="按星期几（周一 → 周日）" />
                 <ComboBoxItem Content="按已看集数（多 → 少）" />
                 <ComboBoxItem Content="按剧名（A → Z）" />
             </ComboBox>

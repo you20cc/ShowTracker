@@ -43,6 +43,8 @@ public class ShowRow
     public string ProgressText { get; }
     public string UpdateText { get; }
     public int? DaysUntil { get; }
+    /// <summary>下次更新是周几：0=周一 … 6=周日；没有更新时间的为 7。</summary>
+    public int WeekdayOrder { get; }
     /// <summary>只有在填了总集数时才显示进度条。</summary>
     public Visibility ProgressBarVisibility { get; }
 
@@ -54,6 +56,7 @@ public class ShowRow
         var today = DateTime.Today;
         var next = ShowSchedule.GetNextUpdate(item, today);
         DaysUntil = next.HasValue ? (next.Value - today).Days : null;
+        WeekdayOrder = next.HasValue ? ((int)next.Value.DayOfWeek + 6) % 7 : 7;
 
         Percent = item.Total > 0 ? Math.Clamp(item.Watched * 100.0 / item.Total, 0, 100) : 0;
         ProgressText = item.Total > 0 ? $"{item.Watched} / {item.Total} 集" : $"已看 {item.Watched} 集";
