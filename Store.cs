@@ -19,6 +19,8 @@ public class ShowStore
 
     private string FilePath => Path.Combine(_folder, "shows.json");
 
+    private string SettingsPath => Path.Combine(_folder, "settings.json");
+
     public List<ShowItem> Shows { get; private set; } = new();
 
     public void Load()
@@ -46,4 +48,41 @@ public class ShowStore
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, JsonSerializer.Serialize(Shows, JsonOptions));
     }
+
+    /// <summary>读取上次选择的排序方式，失败时回到默认排序。</summary>
+    public int LoadSortIndex()
+    {
+        try
+        {
+            if (!File.Exists(SettingsPath))
+            {
+                return 0;
+            }
+
+            var json = File.ReadAllText(SettingsPath);
+            return JsonSerializer.Deserialize<AppSettings>(json, JsonOptions)?.SortIndex ?? 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    public void SaveSortIndex(int index)
+    {
+        try
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new AppSettings { SortIndex = index }, JsonOptions));
+        }
+        catch
+        {
+            // 排序偏好保存失败不影响使用
+        }
+    }
+}
+
+public sealed class AppSettings
+{
+    public int SortIndex { get; set; }
 }

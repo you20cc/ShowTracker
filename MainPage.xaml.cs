@@ -23,7 +23,23 @@ public sealed partial class MainPage : Page
     {
         base.OnNavigatedTo(e);
         _store.Load();
-        RefreshList();
+
+        var sortIndex = _store.LoadSortIndex();
+        if (sortIndex < 0 || sortIndex >= SortBox.Items.Count)
+        {
+            sortIndex = 0;
+        }
+
+        // 恢复上次的排序；赋值会触发 SelectionChanged 完成刷新
+        if (SortBox.SelectedIndex == sortIndex)
+        {
+            _sortIndex = sortIndex;
+            RefreshList();
+        }
+        else
+        {
+            SortBox.SelectedIndex = sortIndex;
+        }
     }
 
     private void RefreshList()
@@ -68,6 +84,7 @@ public sealed partial class MainPage : Page
         }
 
         _sortIndex = SortBox.SelectedIndex;
+        _store.SaveSortIndex(_sortIndex);
         RefreshList();
     }
 
